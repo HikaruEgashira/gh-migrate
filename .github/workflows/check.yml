@@ -1,9 +1,6 @@
 name: Check
 on:
   pull_request:
-  push:
-    branches:
-      - main
 
 # Go-native `check` job so the required `check` status reports from this repo.
 permissions:
