@@ -6,7 +6,7 @@ Set Height 400
 Set Theme "Catppuccin Mocha"
 Set TypingSpeed 0
 
-Type "gh migrate --repo HikaruEgashira/gh-migrate-demo --prompt 'Add SECURITY.md with vulnerability reporting guidelines'"
+Type "gh migrate prompt 'Add SECURITY.md with vulnerability reporting guidelines' --repo HikaruEgashira/gh-migrate-demo"
 Sleep 500ms
 Enter
 Sleep 20s
