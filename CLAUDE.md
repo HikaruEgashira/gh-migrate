@@ -1,1 +1,5 @@
-gh-migrate is a gh extension for creating consistent PRs across multiple repositories. There is a test repository available. Use the following command to verify operation: ./gh-migrate --repo HikaruEgashira/gh-migrate-demo --prompt "create node.js gitignore"
+gh-migrate is a gh extension for creating consistent PRs across multiple repositories. Verify the prompt subcommand against the demo repository.
+
+```sh
+gh migrate prompt "create node.js gitignore" --repo HikaruEgashira/gh-migrate-demo
+```
