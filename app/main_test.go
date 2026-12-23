@@ -158,14 +158,20 @@ func (f *fixture) run(args ...string) (string, int) {
 	return string(out), cmd.ProcessState.ExitCode()
 }
 
-// pushed returns the result file from the only migration branch of repo.
-func (f *fixture) pushed(repo string) string {
+// branch returns the only migration branch of repo.
+func (f *fixture) branch(repo string) string {
 	f.t.Helper()
 	ref := f.git("remotes/"+repo, "for-each-ref", "--format=%(refname)", "refs/heads/gh-migrate-*")
 	if ref == "" || strings.Contains(ref, "\n") {
 		f.t.Fatalf("%s: want one migration branch, got %q", repo, ref)
 	}
-	return f.git("remotes/"+repo, "show", ref+":result")
+	return ref
+}
+
+// pushed returns the result file from the only migration branch of repo.
+func (f *fixture) pushed(repo string) string {
+	f.t.Helper()
+	return f.git("remotes/"+repo, "show", f.branch(repo)+":result")
 }
 
 func (f *fixture) checkPR(repo string) {
@@ -261,6 +267,27 @@ func TestExitCode(t *testing.T) {
 			if code != tc.code || !strings.Contains(out, tc.want) {
 				t.Errorf("exit %d, want %d with %q\n%s", code, tc.code, tc.want, out)
 			}
+		})
+	}
+}
+
+// Deleting files is a change even when nothing is added or modified.
+func TestExecDeleteOnly(t *testing.T) {
+	for _, tc := range []struct{ name, command string }{
+		{"staged", "git rm -q name"},
+		{"unstaged", "rm name"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			const repo = "owner/ok"
+			f := newFixture(t, repo)
+			if out, code := f.run("exec", tc.command, "--repo", repo); code != 0 {
+				t.Fatalf("exit %d\n%s", code, out)
+			}
+			if got, want := f.git("remotes/"+repo, "diff", "--name-status", "main", f.branch(repo)), "D\tname"; got != want {
+				t.Errorf("pushed diff = %q, want %q", got, want)
+			}
+			f.checkPR(repo)
 		})
 	}
 }
