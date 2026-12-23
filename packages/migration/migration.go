@@ -1,10 +1,12 @@
 package migration
 
 import (
+	"bytes"
 	"context"
 	"fmt"
 	"os"
 	"os/exec"
+	"path/filepath"
 	"strings"
 	"time"
 
@@ -49,11 +51,23 @@ type MigrationOptions struct {
 }
 
 func ExecuteMigration(opts MigrationOptions, ui *tui.UI) error {
-	workPath := os.Getenv("HOME") + "/.gh-migrate/" + opts.Repo
-	if opts.WorkPath != "" {
-		workPath = opts.WorkPath + "/" + opts.Repo
+	currentPath, err := filepath.Abs(opts.CurrentPath)
+	if err != nil {
+		return fmt.Errorf("failed to resolve current directory: %w", err)
 	}
-	currentPath := opts.CurrentPath
+	basePath := resolvePath(currentPath, opts.WorkPath)
+	if opts.WorkPath == "" {
+		home, err := os.UserHomeDir()
+		if err != nil {
+			return err
+		}
+		basePath = resolvePath(currentPath, filepath.Join(home, ".gh-migrate"))
+	}
+	workPath := filepath.Join(basePath, opts.Repo)
+	// The work directory is deleted below, so it must stay inside the base path.
+	if rel, err := filepath.Rel(basePath, workPath); err != nil || rel == "." || !filepath.IsLocal(rel) {
+		return fmt.Errorf("invalid repository name %q", opts.Repo)
+	}
 
 	titleTemplate := "[gh-migrate]"
 	bodyTemplate := ``
@@ -71,22 +85,21 @@ func ExecuteMigration(opts MigrationOptions, ui *tui.UI) error {
 
 	// 毎回新しくclone
 	ui.Step("clone " + opts.Repo)
-	cloneArgs := []string{"repo", "clone", opts.Repo, workPath, "--", "--depth=1"}
-	_, _, err := gh.Exec(cloneArgs...)
-	if err != nil {
+	if _, err := runGH(currentPath, "repo", "clone", opts.Repo, workPath, "--", "--depth=1"); err != nil {
 		ui.StepError()
 		return err
 	}
 	ui.StepDone()
-	os.Chdir(workPath)
 
 	// get default branch
-	stdout, _, _ := gh.Exec("repo", "view", "--json", "defaultBranchRef", "-q", ".defaultBranchRef.name")
-	defaultBranch := strings.TrimSpace(stdout.String())
+	defaultBranch, err := runGH(workPath, "repo", "view", "--json", "defaultBranchRef", "-q", ".defaultBranchRef.name")
+	if err != nil {
+		return err
+	}
 
 	// exec command or script
 	if opts.Mode == ModeExec {
-		if err := scripts.Exec(opts.Command, &titleTemplate, &bodyTemplate, currentPath); err != nil {
+		if err := scripts.Exec(opts.Command, &titleTemplate, &bodyTemplate, currentPath, workPath); err != nil {
 			return err
 		}
 	}
@@ -98,7 +111,7 @@ func ExecuteMigration(opts MigrationOptions, ui *tui.UI) error {
 		autoApprove := opts.AutoApprove
 
 		if promptFileOption != "" && promptOption == "" {
-			content, err := os.ReadFile(promptFileOption)
+			content, err := os.ReadFile(resolvePath(workPath, promptFileOption))
 			if err != nil {
 				return fmt.Errorf("failed to read prompt file: %w", err)
 			}
@@ -195,24 +208,48 @@ func ExecuteMigration(opts MigrationOptions, ui *tui.UI) error {
 		"--body", bodyTemplate,
 		"--repo", opts.Repo,
 	}
-	stdout, stderr, err := gh.Exec(prArgs...)
+	prURL, err := runGH(workPath, prArgs...)
 	if err != nil {
 		ui.StepError()
-		ui.Error("PR creation failed: %s", stderr.String())
-		return err
+		return fmt.Errorf("PR creation failed: %w", err)
 	}
 	ui.StepDone()
-	ui.Success("%s", strings.TrimSpace(stdout.String()))
+	ui.Success("%s", prURL)
 
 	// open PR
 	if opts.Open {
-		exec.Command("open", stdout.String()).Run()
+		exec.Command("open", prURL).Run()
 	}
 	if opts.WithDev {
-		exec.Command("open", strings.ReplaceAll(stdout.String(), "com/", "dev/")).Run()
+		exec.Command("open", strings.ReplaceAll(prURL, "com/", "dev/")).Run()
 	}
 
 	return nil
+}
+
+// resolvePath returns path itself when absolute and base/path otherwise.
+func resolvePath(base, path string) string {
+	if filepath.IsAbs(path) {
+		return path
+	}
+	return filepath.Join(base, path)
+}
+
+// runGH runs gh in dir and returns its trimmed standard output.
+func runGH(dir string, args ...string) (string, error) {
+	ghPath, err := gh.Path()
+	if err != nil {
+		return "", err
+	}
+	var stdout, stderr bytes.Buffer
+	cmd := exec.Command(ghPath, args...)
+	cmd.Dir = dir
+	cmd.Stdout = &stdout
+	cmd.Stderr = &stderr
+	if err := cmd.Run(); err != nil {
+		return "", fmt.Errorf("gh %s %s: %w: %s", args[0], args[1], err, strings.TrimSpace(stderr.String()))
+	}
+	return strings.TrimSpace(stdout.String()), nil
 }
 
 func runGitCommand(workPath string, args ...string) error {

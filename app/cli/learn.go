@@ -19,7 +19,7 @@ Examples:
   gh migrate learn https://github.com/owner/repo/pull/123
   gh migrate learn https://github.com/owner/repo/commit/abc --name "add-gitignore"`,
 	Args: cobra.ExactArgs(1),
-	Run:  runLearn,
+	RunE: runLearn,
 }
 
 func init() {
@@ -28,7 +28,8 @@ func init() {
 	learnCmd.Flags().StringP("output", "o", ".claude/commands", "Output directory for the generated command")
 }
 
-func runLearn(cmd *cobra.Command, args []string) {
+func runLearn(cmd *cobra.Command, args []string) error {
+	cmd.SilenceUsage = true
 	ui := tui.Init("gh-migrate learn")
 	defer ui.Done()
 
@@ -41,7 +42,5 @@ func runLearn(cmd *cobra.Command, args []string) {
 		OutputDir: output,
 	}
 
-	if err := learn.Execute(opts, ui); err != nil {
-		ui.Error("%v", err)
-	}
+	return learn.Execute(opts, ui)
 }

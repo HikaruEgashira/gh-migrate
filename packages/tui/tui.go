@@ -227,13 +227,12 @@ func (m *Model) Complete(program *tea.Program) {
 type UI struct {
 	model   *Model
 	program *tea.Program
+	stopped chan struct{} // closed when the program has restored the terminal
 	isTTY   bool
 	mu      sync.Mutex
 }
 
-var globalUI *UI
-
-// Init initializes the global UI
+// Init starts the UI
 func Init(title string) *UI {
 	isTTY := term.IsTerminal(int(os.Stderr.Fd()))
 
@@ -245,18 +244,14 @@ func Init(title string) *UI {
 		ui.model = New(title)
 		ui.program = tea.NewProgram(ui.model, tea.WithOutput(os.Stderr))
 
+		ui.stopped = make(chan struct{})
 		go func() {
+			defer close(ui.stopped)
 			ui.program.Run()
 		}()
 	}
 
-	globalUI = ui
 	return ui
-}
-
-// Get returns the global UI
-func Get() *UI {
-	return globalUI
 }
 
 // Status updates the status
@@ -366,7 +361,7 @@ func (u *UI) Error(format string, args ...interface{}) {
 	}
 }
 
-// Done completes the UI
+// Done completes the UI and waits until the terminal is restored
 func (u *UI) Done() {
 	if u == nil {
 		return
@@ -376,6 +371,7 @@ func (u *UI) Done() {
 
 	if u.isTTY && u.model != nil {
 		u.model.Complete(u.program)
+		<-u.stopped
 	}
 }
 

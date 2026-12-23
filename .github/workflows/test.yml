@@ -1,7 +1,8 @@
 name: Test
 on:
+  push:
+    branches: [main]
   pull_request:
-  workflow_call:
 
 # Validation never needs to write: no write scopes and no GH_TOKEN.
 permissions:
@@ -20,7 +21,7 @@ jobs:
       - name: Vet
         run: go vet ./...
       - name: Test
-        run: go test ./...
+        run: go test -race ./...
       - name: Build
         run: go build -o gh-migrate ./app
       # Dry run: exercise the CLI without cloning repositories or creating PRs.
