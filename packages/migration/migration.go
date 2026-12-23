@@ -279,6 +279,7 @@ func extractPromptFromFile(content string) string {
 	return prompt
 }
 
+// getChangedFiles lists every path git reports as changed, deletions included.
 func getChangedFiles(workPath string) ([]string, error) {
 	cmd := exec.Command("git", "status", "--porcelain")
 	cmd.Dir = workPath
@@ -293,7 +294,6 @@ func getChangedFiles(workPath string) ([]string, error) {
 		if len(line) < 3 {
 			continue
 		}
-		status := line[:2]
 		file := strings.TrimSpace(line[3:])
 		if file == "" {
 			continue
@@ -303,10 +303,7 @@ func getChangedFiles(workPath string) ([]string, error) {
 			parts := strings.Split(file, " -> ")
 			file = parts[len(parts)-1]
 		}
-		// include modified, added, renamed files (exclude deleted)
-		if status[0] != 'D' && status[1] != 'D' {
-			files = append(files, file)
-		}
+		files = append(files, file)
 	}
 
 	return files, nil
