@@ -1,9 +1,6 @@
 package cli
 
-import (
-	"github.com/HikaruEgashira/gh-migrate/packages/tui"
-	"github.com/spf13/cobra"
-)
+import "github.com/spf13/cobra"
 
 var rootCmd = &cobra.Command{
 	Use:   "gh-migrate",
@@ -26,15 +23,7 @@ For detailed usage examples and flag descriptions, please refer to the README.`,
 	},
 }
 
-func Execute() {
-	if err := rootCmd.Execute(); err != nil {
-		ui := tui.Get()
-		if ui != nil {
-			ui.Error("%v", err)
-			ui.Done()
-		}
-	}
-}
-
-func init() {
+// Execute runs the CLI. Cobra prints the returned error.
+func Execute() error {
+	return rootCmd.Execute()
 }

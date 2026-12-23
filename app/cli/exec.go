@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"errors"
 	"fmt"
 	"os"
 	"strings"
@@ -51,7 +52,11 @@ func runExec(cmd *cobra.Command, args []string) error {
 	withDev, _ := cmd.Flags().GetString("with-dev")
 	title, _ := cmd.Flags().GetString("title")
 
-	currentPath, _ := os.Getwd()
+	currentPath, err := os.Getwd()
+	if err != nil {
+		return fmt.Errorf("failed to get current directory: %w", err)
+	}
+	cmd.SilenceUsage = true
 
 	ui := tui.Init("gh-migrate exec")
 	defer ui.Done()
@@ -59,11 +64,11 @@ func runExec(cmd *cobra.Command, args []string) error {
 	ui.Status(fmt.Sprintf("processing %d repo(s)", len(repos)))
 
 	var wg sync.WaitGroup
-	errChan := make(chan error, len(repos))
+	errs := make([]error, len(repos))
 
-	for _, r := range repos {
+	for i, r := range repos {
 		wg.Add(1)
-		go func(r string) {
+		go func(i int, r string) {
 			defer wg.Done()
 
 			opts := migration.MigrationOptions{
@@ -79,17 +84,11 @@ func runExec(cmd *cobra.Command, args []string) error {
 			}
 
 			if err := migration.ExecuteMigration(opts, ui); err != nil {
-				errChan <- fmt.Errorf("%s: %w", r, err)
+				errs[i] = fmt.Errorf("%s: %w", r, err)
 			}
-		}(r)
+		}(i, r)
 	}
 
 	wg.Wait()
-	close(errChan)
-
-	for err := range errChan {
-		ui.Error("%v", err)
-	}
-
-	return nil
+	return errors.Join(errs...)
 }

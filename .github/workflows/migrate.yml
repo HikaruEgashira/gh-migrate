@@ -7,7 +7,6 @@ on:
       repo:
         description: "Target repository (owner/name)"
         required: true
-        default: HikaruEgashira/gh-migrate-demo
       command:
         description: "Command or script passed to `gh migrate exec`"
         required: true

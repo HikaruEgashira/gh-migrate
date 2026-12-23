@@ -29,23 +29,21 @@ gh extension install HikaruEgashira/gh-migrate
 ### Example1: Text Replacement with sed
 
 ```bash
-gh migrate exec "sed -i '' 's/Demo/Updated Demo/g' README.md" --repo HikaruEgashira/gh-migrate-demo
-
-https://github.com/HikaruEgashira/gh-migrate-demo/pull/19
+gh migrate exec "sed -i '' 's/Demo/Updated Demo/g' README.md" --repo owner/repo
 ```
 
 ### Example2: Add Security Policy with Claude Code
 
 ```bash
-gh migrate prompt "Add SECURITY.md with vulnerability reporting guidelines" --repo HikaruEgashira/gh-migrate-demo
-
-https://github.com/HikaruEgashira/gh-migrate-demo/pull/22
+gh migrate prompt "Add SECURITY.md with vulnerability reporting guidelines" --repo owner/repo
 ```
 
 Both `prompt` and `exec` delete the repository's existing work directory and clone it again on
 each run, with or without `--force`. The directory is `~/.gh-migrate/<owner>/<repo>` or
 `<workpath>/<owner>/<repo>`. Relative paths for `--prompt-file` and `--template` resolve inside
 the clone. Use absolute paths for files in the invoking directory.
+
+The command exits with a non-zero status if any repository fails.
 
 ### Example3: Learn from PR and Generate Reusable Prompt
 
@@ -54,13 +52,13 @@ the clone. Use absolute paths for files in the invoking directory.
 gh migrate learn https://github.com/owner/repo/pull/123 --name "add-license-file"
 
 # Use slash command
-gh migrate prompt --repo HikaruEgashira/gh-migrate-demo --prompt-file "$PWD/.claude/commands/add-license-file.md"
+gh migrate prompt --repo owner/repo --prompt-file "$PWD/.claude/commands/add-license-file.md"
 ```
 
 ### Example4: Use Custom PR Template
 
 ```bash
-gh migrate prompt "Update dependencies" --repo HikaruEgashira/gh-migrate-demo --template "$PWD/templates/pr-template.md"
+gh migrate prompt "Update dependencies" --repo owner/repo --template "$PWD/templates/pr-template.md"
 ```
 
 ## Acknowledgements

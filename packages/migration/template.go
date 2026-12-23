@@ -16,7 +16,7 @@ type PRTemplateResult struct {
 func GetPRTemplate(templateFlag string, workPath string) (*PRTemplateResult, error) {
 	// 1. --templateオプションが指定されている場合
 	if templateFlag != "" {
-		content, err := os.ReadFile(templateFlag)
+		content, err := os.ReadFile(resolvePath(workPath, templateFlag))
 		if err != nil {
 			return nil, fmt.Errorf("failed to read template file: %w", err)
 		}
