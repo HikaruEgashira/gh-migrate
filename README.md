@@ -42,6 +42,11 @@ gh migrate prompt "Add SECURITY.md with vulnerability reporting guidelines" --re
 https://github.com/HikaruEgashira/gh-migrate-demo/pull/22
 ```
 
+Both `prompt` and `exec` delete the repository's existing work directory and clone it again on
+each run, with or without `--force`. The directory is `~/.gh-migrate/<owner>/<repo>` or
+`<workpath>/<owner>/<repo>`. Relative paths for `--prompt-file` and `--template` resolve inside
+the clone. Use absolute paths for files in the invoking directory.
+
 ### Example3: Learn from PR and Generate Reusable Prompt
 
 ```bash
@@ -49,13 +54,13 @@ https://github.com/HikaruEgashira/gh-migrate-demo/pull/22
 gh migrate learn https://github.com/owner/repo/pull/123 --name "add-license-file"
 
 # Use slash command
-gh migrate prompt --repo HikaruEgashira/gh-migrate-demo --prompt-file ./.claude/commands/add-license-file.md
+gh migrate prompt --repo HikaruEgashira/gh-migrate-demo --prompt-file "$PWD/.claude/commands/add-license-file.md"
 ```
 
 ### Example4: Use Custom PR Template
 
 ```bash
-gh migrate prompt "Update dependencies" --repo HikaruEgashira/gh-migrate-demo --template ./templates/pr-template.md
+gh migrate prompt "Update dependencies" --repo HikaruEgashira/gh-migrate-demo --template "$PWD/templates/pr-template.md"
 ```
 
 ## Acknowledgements

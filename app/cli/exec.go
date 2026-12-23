@@ -31,7 +31,7 @@ func init() {
 
 	execCmd.Flags().StringP("repo", "r", "", "Specify repository name (multiple repositories can be specified with comma separation)")
 	execCmd.MarkFlagRequired("repo")
-	execCmd.Flags().BoolP("force", "f", false, "Delete cache and re-fetch")
+	execCmd.Flags().BoolP("force", "f", false, "Compatibility flag. The repository work directory is always deleted and cloned again")
 	execCmd.Flags().String("open", "", "Open the created PR in the browser")
 	execCmd.Flags().String("with-dev", "", "Open the created PR in github.dev")
 	execCmd.Flags().StringP("workpath", "w", "", "Specify the path of the working directory")
