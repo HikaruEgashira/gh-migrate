@@ -2,7 +2,7 @@ name: Test
 on:
   push:
     branches: [main]
-  pull_request:
+  workflow_call:
 
 # Validation never needs to write: no write scopes and no GH_TOKEN.
 permissions:
