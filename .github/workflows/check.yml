@@ -22,3 +22,21 @@ jobs:
         run: go test ./...
       - name: Build
         run: go build -o /dev/null ./app
+
+  test:
+    uses: ./.github/workflows/test.yml
+
+  quality-gate:
+    if: always()
+    needs: [check, test]
+    permissions: {}
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Require every check to succeed
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ' ) }}
+        run: |
+          for result in $RESULTS; do
+            test "$result" = success || exit 1
+          done
+          test -n "$RESULTS"
