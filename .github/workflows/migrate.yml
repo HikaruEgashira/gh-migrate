@@ -16,7 +16,7 @@ permissions:
 
 jobs:
   migrate:
-    runs-on: hikae-2vcpu-ubuntu-2404
+    runs-on: ubuntu-24.04
     permissions:
       contents: write
       pull-requests: write
